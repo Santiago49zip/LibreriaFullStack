@@ -6,5 +6,5 @@ public class BookEntity
     public string? Title { get; set; }
     public int NumberOfPages { get; set; }
     public int AuthorId { get; set; }
-    public virtual AuthorEntity? Author { get; set; }
+    public AuthorEntity? Author { get; set; }
 }
