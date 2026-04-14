@@ -1,9 +1,16 @@
 using Core.Domains.Authors;
+using Core.Domains.Loans;
 using Infrastructure;
 using Microsoft.OpenApi;
 using Core.Domains.Books;
 using Application.Abstractions.Books;
+using Application.Abstractions.Loans;
+using Application.Abstractions.Reports;
 using Infrastructure.Repositories.Books;
+using Infrastructure.Repositories.Loans;
+using Infrastructure.Repositories.Reports;
+using System.Data;
+using Microsoft.Data.SqlClient;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +31,15 @@ builder.Services.AddScoped<CreateAuthorDomain>();
 builder.Services.AddScoped<AuthorListDomain>();
 builder.Services.AddScoped<IBookRepository, BookRepository>();
 builder.Services.AddScoped<BookDomain>();
+builder.Services.AddScoped<ILoanRepository, LoanRepository>();
+builder.Services.AddScoped<LoanDomain>();
+
+builder.Services.AddScoped<IDbConnection>(sp =>
+    new SqlConnection(builder.Configuration.GetConnectionString("DefaultConnection"))
+);
+
+builder.Services.AddScoped<IReportsRepository, ReportsRepository>();
+
 
 var app = builder.Build();
 

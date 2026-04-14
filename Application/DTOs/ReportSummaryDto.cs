@@ -1,21 +1,26 @@
 namespace Application.DTOs.Reports;
 
-public class ReportSummaryDto
+public class ReportsSummaryDto
 {
-    public List<TopAuthorDto> TopAuthors { get; set; }
-    public List<string> AuthorsWithoutBooks { get; set; }
+    public List<TopAuthorDto> TopAuthors { get; set; } = new();
+    public List<AuthorWithoutBooksDto> AuthorsWithoutBooks { get; set; } = new();
     public double AveragePagesPerBook { get; set; }
-    public List<AuthorBookCountDto> BooksPerAuthor { get; set; }
+    public List<BooksPerAuthorDto> BooksPerAuthor { get; set; } = new();
 }
 
 public class TopAuthorDto
 {
-    public string AuthorName { get; set; }
+    public string AuthorName { get; set; } = "";
     public int TotalPages { get; set; }
 }
 
-public class AuthorBookCountDto
+public class AuthorWithoutBooksDto
 {
-    public string AuthorName { get; set; }
-    public int BookCount { get; set; }
+    public string AuthorName { get; set; } = "";
+}
+
+public class BooksPerAuthorDto
+{
+    public string AuthorName { get; set; } = "";
+    public int TotalBooks { get; set; }
 }

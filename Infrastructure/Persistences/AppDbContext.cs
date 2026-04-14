@@ -10,6 +10,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BookEntity> BooksEntities => Set<BookEntity>();
     public DbSet<AuthorEntity> AuthorEntities => Set<AuthorEntity>();
     public DbSet<BookEntity> Books { get; set; }
+    public DbSet<LoanEntity> Loans { get; set; }
 
     #endregion
 
