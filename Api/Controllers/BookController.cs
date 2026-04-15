@@ -43,8 +43,25 @@ public class BooksController : ControllerBase
         return Ok(response);
     }
 
+    [HttpGet("List")]
+    public async Task<IActionResult> GetAll([FromServices] BookDomain bookDomain, CancellationToken ct)
+    {
+        var books = await bookDomain.GetAllAsync(ct);
+
+        var response = books.Select(b => new BookResponseDto
+        {
+            Id = b.Id,
+            Title = b.Title,
+            NumberOfPages = b.NumberOfPages,
+            AuthorId = b.AuthorId,
+            AuthorName = b.Author?.Name ?? "",
+            CoverImageUrl = b.CoverImageUrl
+        });
+
+        return Ok(response);
+    }
     
-    [HttpGet("{id}")]
+    [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(
         int id,
         [FromServices] BookDomain bookDomain,
@@ -79,7 +96,7 @@ public class BooksController : ControllerBase
 
         var entity = new BookEntity
         {
-            Id = request.AuthorId, // ⚠️ esto lo corregimos abajo
+            Id = request.Id, 
             Title = request.Title,
             NumberOfPages = request.NumberOfPages,
             AuthorId = request.AuthorId
@@ -106,5 +123,36 @@ public class BooksController : ControllerBase
             return NotFound();
 
         return Ok("Libro eliminado correctamente");
+    }
+
+    [HttpPost("{id}/upload-cover")]
+    public async Task<IActionResult> UploadCover(int id, IFormFile file, [FromServices] BookDomain bookDomain, CancellationToken ct)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest("Archivo inválido");
+
+        var uploadsFolder = Path.Combine("wwwroot", "covers");
+
+        if (!Directory.Exists(uploadsFolder))
+            Directory.CreateDirectory(uploadsFolder);
+
+        var fileName = $"{Guid.NewGuid()}_{file.FileName}";
+        var filePath = Path.Combine(uploadsFolder, fileName);
+
+        using (var stream = new FileStream(filePath, FileMode.Create))
+        {
+            await file.CopyToAsync(stream, ct);
+        }
+
+        var book = await bookDomain.GetByIdAsync(id, ct);
+
+        if (book == null)
+            return NotFound();
+
+        book.CoverImageUrl = $"/covers/{fileName}";
+
+        await bookDomain.UpdateAsync(book, ct);
+
+        return Ok(new { message = "Imagen subida", url = book.CoverImageUrl });
     }
 }

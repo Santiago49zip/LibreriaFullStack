@@ -68,6 +68,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("AuthorId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CoverImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("NumberOfPages")
                         .HasMaxLength(200)
                         .HasColumnType("int");

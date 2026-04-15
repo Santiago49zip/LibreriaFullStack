@@ -12,6 +12,9 @@ export default function Books() {
   const [pages, setPages] = useState("");
   const [authorId, setAuthorId] = useState("");
 
+  const [editingId, setEditingId] = useState(null);
+  const [file, setFile] = useState(null);
+
   const [filterAuthor, setFilterAuthor] = useState("");
 
   const fetchData = async () => {
@@ -23,8 +26,9 @@ export default function Books() {
         api.get("/Author/List")
       ]);
 
-      setBooks(booksRes.data.items || []);
-      setAuthors(authorsRes.data.items || []);
+      setBooks(booksRes.data);
+      setAuthors(authorsRes.data);
+
     } catch {
       setError("Error cargando datos");
     } finally {
@@ -36,26 +40,47 @@ export default function Books() {
     fetchData();
   }, []);
 
-  const createBook = async () => {
+  const createOrUpdateBook = async () => {
     if (!title || !pages || !authorId) {
       alert("Todos los campos son obligatorios");
       return;
     }
 
     try {
-      await api.post("/Books/Create", {
-        title,
-        numberOfPages: Number(pages),
-        authorId: Number(authorId)
-      });
+      let bookId = editingId;
 
-      setTitle("");
-      setPages("");
-      setAuthorId("");
+      if (editingId) {
+        await api.put("/Books/Update", {
+          id: editingId,
+          title,
+          numberOfPages: Number(pages),
+          authorId: Number(authorId)
+        });
+      } else {
+        const res = await api.post("/Books/Create", {
+          title,
+          numberOfPages: Number(pages),
+          authorId: Number(authorId)
+        });
 
+        bookId = res.data.id;
+      }
+
+      // 🔥 SUBIR IMAGEN
+      if (file && bookId) {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        await api.post(`/Books/${bookId}/upload-cover`, formData, {
+          headers: { "Content-Type": "multipart/form-data" }
+        });
+      }
+
+      resetForm();
       fetchData();
+
     } catch {
-      alert("Error creando libro");
+      alert("Error guardando libro");
     }
   };
 
@@ -70,7 +95,21 @@ export default function Books() {
     }
   };
 
-  // FILTRO
+  const startEdit = (book) => {
+    setEditingId(book.id);
+    setTitle(book.title);
+    setPages(book.numberOfPages);
+    setAuthorId(book.authorId);
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle("");
+    setPages("");
+    setAuthorId("");
+  };
+
+  // 🔥 FILTRO
   const filteredBooks = filterAuthor
     ? books.filter(b => b.authorId === Number(filterAuthor))
     : books;
@@ -102,6 +141,12 @@ export default function Books() {
           onChange={(e) => setPages(e.target.value)}
         />
 
+        <input
+          type="file"
+          onChange={(e) => setFile(e.target.files[0])}
+          className="mb-2"
+        />
+
         <select
           className="border p-2 mb-2"
           value={authorId}
@@ -118,11 +163,20 @@ export default function Books() {
         <br />
 
         <button
-          onClick={createBook}
-          className="bg-blue-500 text-white px-4 py-2 rounded"
+          onClick={createOrUpdateBook}
+          className="bg-blue-500 text-white px-4 py-2 rounded mr-2"
         >
-          Crear
+          {editingId ? "Actualizar" : "Crear"}
         </button>
+
+        {editingId && (
+          <button
+            onClick={resetForm}
+            className="bg-gray-400 text-white px-4 py-2 rounded"
+          >
+            Cancelar
+          </button>
+        )}
       </div>
 
       {/* FILTRO */}
@@ -142,34 +196,52 @@ export default function Books() {
       </div>
 
       {/* EMPTY */}
-      {filteredBooks.length === 0 && (
+      {filteredBooks.length === 0 ? (
         <p className="text-gray-500">No hay libros</p>
-      )}
-
-      {/* LISTA */}
-      <ul className="space-y-2">
-        {filteredBooks.map(b => (
-          <li
-            key={b.id}
-            className="flex justify-between items-center border p-2 rounded"
-          >
-            <span>
-              {b.title} - {b.numberOfPages} páginas
-              <br />
-              <span className="text-sm text-gray-500">
-                {b.authorName}
-              </span>
-            </span>
-
-            <button
-              onClick={() => deleteBook(b.id)}
-              className="bg-red-500 text-white px-2 py-1 rounded"
+      ) : (
+        <ul className="space-y-2">
+          {filteredBooks.map(b => (
+            <li
+              key={b.id}
+              className="flex justify-between items-center border p-2 rounded"
             >
-              Eliminar
-            </button>
-          </li>
-        ))}
-      </ul>
+              <span>
+                {b.title} - {b.numberOfPages} páginas
+                <br />
+
+                <span className="text-sm text-gray-500">
+                  {b.authorName}
+                </span>
+
+                {/* 🔥 IMAGEN */}
+                {b.coverImageUrl && (
+                  <img
+                    src={`http://localhost:5088${b.coverImageUrl}`}
+                    alt="cover"
+                    className="w-16 h-20 object-cover mt-2"
+                  />
+                )}
+              </span>
+
+              <div className="space-x-2">
+                <button
+                  onClick={() => startEdit(b)}
+                  className="bg-yellow-500 text-white px-2 py-1 rounded"
+                >
+                  Editar
+                </button>
+
+                <button
+                  onClick={() => deleteBook(b.id)}
+                  className="bg-red-500 text-white px-2 py-1 rounded"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -56,7 +56,7 @@ var app = builder.Build();
 app.UseCors("AllowFrontend");
 app.UseSwagger();
 app.UseSwaggerUI();
-
+app.UseStaticFiles();
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();

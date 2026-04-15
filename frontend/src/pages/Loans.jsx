@@ -22,8 +22,10 @@ export default function Loans() {
         api.get("/Books/List")
       ]);
 
+      // 🔥 FIX CLAVE
       setLoans(loansRes.data || []);
-      setBooks(booksRes.data.items || []);
+      setBooks(booksRes.data || []);
+
     } catch {
       setError("Error cargando datos");
     } finally {
@@ -51,7 +53,7 @@ export default function Loans() {
       setUserName("");
 
       fetchData();
-    } catch (err) {
+    } catch {
       alert("Error creando préstamo");
     }
   };
@@ -67,10 +69,18 @@ export default function Loans() {
     }
   };
 
-  // FILTRO
+  // 🔍 FILTRO
   const filteredLoans = loans.filter(l =>
     showReturned ? l.isReturned : !l.isReturned
   );
+
+  // 🧠 helper para nombre del libro
+  const getBookName = (loan) => {
+    if (loan.book?.title) return loan.book.title;
+
+    const book = books.find(b => b.id === loan.bookId);
+    return book ? book.title : `Libro #${loan.bookId}`;
+  };
 
   // LOADING
   if (loading) return <p className="text-gray-500">Loading...</p>;
@@ -148,12 +158,19 @@ export default function Loans() {
             className="border p-2 rounded flex justify-between items-center"
           >
             <div>
-              <p className="font-semibold">{l.book?.title}</p>
+              <p className="font-semibold">
+                {getBookName(l)}
+              </p>
+
               <p className="text-sm text-gray-500">
                 Usuario: {l.userName}
               </p>
+
               <p className="text-sm">
-                Estado: {l.isReturned ? "Devuelto" : "Activo"}
+                Estado:{" "}
+                <span className={l.isReturned ? "text-gray-500" : "text-green-600"}>
+                  {l.isReturned ? "Devuelto" : "Activo"}
+                </span>
               </p>
             </div>
 

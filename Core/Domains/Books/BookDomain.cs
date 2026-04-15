@@ -28,6 +28,11 @@ public class BookDomain(
         return await _bookRepository.GetByIdAsync(id, ct);
     }
 
+    public async Task<List<BookEntity>> GetAllAsync(CancellationToken ct)
+    {
+        return await _bookRepository.GetAllAsync(ct);
+    }
+
     public async Task<bool> UpdateAsync(BookEntity book, CancellationToken ct)
     {
         var existing = await _bookRepository.GetByIdAsync(book.Id, ct);

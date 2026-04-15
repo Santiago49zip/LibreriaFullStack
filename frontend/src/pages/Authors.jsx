@@ -5,16 +5,19 @@ export default function Authors() {
   const [authors, setAuthors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  
+
   const [name, setName] = useState("");
   const [lastName, setLastName] = useState("");
   const [country, setCountry] = useState("");
+
+  // 🔥 NUEVO
+  const [editingId, setEditingId] = useState(null);
 
   const fetchAuthors = async () => {
     try {
       setLoading(true);
       const res = await api.get("/Author/List");
-      setAuthors(res.data.items || []);
+      setAuthors(res.data);
     } catch (err) {
       setError("Error cargando autores");
     } finally {
@@ -26,27 +29,44 @@ export default function Authors() {
     fetchAuthors();
   }, []);
 
-  const createAuthor = async () => {
+  // 🔥 CREATE + UPDATE
+  const saveAuthor = async () => {
     if (!name || !lastName) {
       alert("Nombre y apellido son obligatorios");
       return;
     }
 
     try {
-      await api.post("/Author/Create", {
-        name,
-        lastName,
-        country
-      });
+      if (editingId) {
+        // ✏️ UPDATE
+        await api.put("/Author/Update", {
+          id: editingId,
+          name,
+          lastName,
+          country
+        });
+      } else {
+        // ➕ CREATE
+        await api.post("/Author/Create", {
+          name,
+          lastName,
+          country
+        });
+      }
 
-      setName("");
-      setLastName("");
-      setCountry("");
-
+      resetForm();
       fetchAuthors();
     } catch {
-      alert("Error creando autor");
+      alert("Error guardando autor");
     }
+  };
+
+  // 🔥 CARGAR DATOS EN FORM
+  const editAuthor = (a) => {
+    setEditingId(a.id);
+    setName(a.name);
+    setLastName(a.lastName);
+    setCountry(a.country || "");
   };
 
   const deleteAuthor = async (id) => {
@@ -58,6 +78,14 @@ export default function Authors() {
     } catch {
       alert("Error eliminando autor");
     }
+  };
+
+  // 🔥 RESET FORM
+  const resetForm = () => {
+    setEditingId(null);
+    setName("");
+    setLastName("");
+    setCountry("");
   };
 
   // 🔄 LOADING
@@ -98,11 +126,21 @@ export default function Authors() {
         <br />
 
         <button
-          onClick={createAuthor}
-          className="bg-blue-500 text-white px-4 py-2 rounded"
+          onClick={saveAuthor}
+          className="bg-blue-500 text-white px-4 py-2 rounded mr-2"
         >
-          Crear
+          {editingId ? "Actualizar" : "Crear"}
         </button>
+
+        {/* 🔥 BOTÓN CANCELAR */}
+        {editingId && (
+          <button
+            onClick={resetForm}
+            className="bg-gray-400 text-white px-4 py-2 rounded"
+          >
+            Cancelar
+          </button>
+        )}
       </div>
 
       {/* LISTA */}
@@ -116,12 +154,22 @@ export default function Authors() {
               {a.name} {a.lastName} ({a.country})
             </span>
 
-            <button
-              onClick={() => deleteAuthor(a.id)}
-              className="bg-red-500 text-white px-2 py-1 rounded"
-            >
-              Eliminar
-            </button>
+            <div className="space-x-2">
+              {/* 🔥 BOTÓN EDITAR */}
+              <button
+                onClick={() => editAuthor(a)}
+                className="bg-yellow-500 text-white px-2 py-1 rounded"
+              >
+                Editar
+              </button>
+
+              <button
+                onClick={() => deleteAuthor(a.id)}
+                className="bg-red-500 text-white px-2 py-1 rounded"
+              >
+                Eliminar
+              </button>
+            </div>
           </li>
         ))}
       </ul>

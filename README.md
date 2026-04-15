@@ -1,43 +1,60 @@
 Biblioteca API - Prueba Técnica
-
 1. Descripción
 
-API desarrollada en .NET 10 (ASP.NET Core) para la gestión de una biblioteca, incluyendo autores, libros, préstamos y reportes.
+Aplicación full stack desarrollada en .NET 10 (ASP.NET Core) y React para la gestión de una biblioteca.
 
-El proyecto implementa una arquitectura por capas con separación clara de responsabilidades, uso de DTOs, acceso a datos mediante Entity Framework Core y Dapper, y aplicación de buenas prácticas en el diseño de endpoints y reglas de negocio.
+Incluye módulos de autores, libros, préstamos y reportes, implementando arquitectura por capas, uso de DTOs, separación de responsabilidades y optimización de consultas mediante Entity Framework Core y Dapper.
 
 2. Arquitectura
 
 El sistema está organizado en cuatro capas principales:
 
-Api: expone los endpoints HTTP y maneja la entrada/salida de datos
+Api: expone endpoints HTTP y maneja entrada/salida
 Application: contiene DTOs y contratos (interfaces)
 Core: implementa la lógica de negocio (Domains)
 Infrastructure: gestiona persistencia, repositorios y consultas
-Flujo de ejecución
+
+Flujo de ejecución:
 
 Controller → Domain → Infrastructure → Base de datos
 
 3. Tecnologías
+
+Backend:
+
 .NET 10 (ASP.NET Core)
 Entity Framework Core
 Dapper
 SQL Server
 Swagger (OpenAPI)
+
+Frontend:
+
+React (Vite)
+TailwindCSS
+Axios
+
 4. Funcionalidades implementadas
 Authors
+
 Creación de autores
 Listado de autores
 Obtención por Id
 Actualización
 Eliminación lógica (soft delete)
 Paginación, filtros y ordenamiento
+
 Books
+
 CRUD completo de libros
 Relación con Author
 Validación de existencia de autor
+Carga de imagen de portada (upload)
+Visualización de portada
 Uso de DTOs para evitar ciclos de serialización
+
 Loans
+
 Creación de préstamos
 Listado de préstamos (activos y devueltos)
 Devolución de libros
@@ -47,11 +64,12 @@ Reglas de negocio:
 No se puede prestar un libro que ya está prestado
 Solo se pueden prestar libros disponibles
 La devolución marca el préstamo como retornado
+
 Reports
 
-Endpoint de resumen:
+Endpoint:
 
-GET /api/reports/summary
+GET /api/Reports/summary
 
 Incluye:
 
@@ -59,6 +77,7 @@ Top 5 autores por total de páginas
 Autores sin libros
 Promedio de páginas por libro
 Total de libros por autor
+
 5. Endpoints disponibles
 Authors
 
@@ -75,6 +94,7 @@ GET /api/Books/List
 GET /api/Books/{id}
 PUT /api/Books/Update
 DELETE /api/Books/{id}
+POST /api/Books/{id}/upload-cover
 
 Loans
 
@@ -86,27 +106,130 @@ Reports
 
 GET /api/Reports/summary
 
-6. Uso de DTOs
+6. Análisis de queries (reportes)
+
+Las consultas de reportes se implementan con Dapper directamente en SQL para maximizar rendimiento.
+
+Ejemplo conceptual:
+
+Top autores por páginas:
+
+Uso de SUM(NumberOfPages)
+GROUP BY AuthorId
+ORDER BY DESC
+TOP 5
+
+Autores sin libros:
+
+LEFT JOIN Authors - Books
+WHERE Book.Id IS NULL
+
+Promedio de páginas:
+
+AVG(NumberOfPages)
+
+Total libros por autor:
+
+COUNT(*)
+GROUP BY AuthorId
+ORDER BY DESC
+
+Eficiencia:
+
+Las consultas se ejecutan en base de datos evitando traer datos innecesarios
+Se utilizan agregaciones SQL (SUM, COUNT, AVG)
+Se evita problema N+1 al no iterar entidades en memoria
+
+7. Frontend
+
+La aplicación frontend incluye:
+
+Pantalla de Authors:
+
+Listar
+Crear
+Editar
+Eliminar
+
+Pantalla de Books:
+
+Listar
+Crear
+Editar
+Eliminar
+Filtro por autor
+Subida de portada
+Visualización de imagen
+
+Pantalla de Loans:
+
+Crear préstamo
+Listar activos/devueltos
+Devolver libro
+
+Pantalla de Reports:
+
+Consumo de /api/reports/summary
+Visualización en tabla
+
+Manejo de estados:
+
+Loading
+Error
+Empty state
+
+Validaciones:
+
+Campos obligatorios
+Mensajes claros al usuario
+
+Diseño:
+
+Minimalista
+Responsive básico
+Enfocado en usabilidad
+
+8. Uso de DTOs
 
 Se implementó el uso de DTOs para desacoplar la API de las entidades de base de datos.
 
-Esto permite evitar ciclos de serialización, mejorar la mantenibilidad y controlar la información expuesta.
+Beneficios:
 
-7. Persistencia y consultas
-Entity Framework Core se utiliza para operaciones de escritura (Create, Update, Delete)
-Dapper se utiliza para consultas complejas y reportes
+Evita ciclos de serialización
+Mejora la mantenibilidad
+Controla la información expuesta
 
-Las consultas se ejecutan directamente en base de datos para mejorar el rendimiento y evitar problemas como N+1.
+9. Persistencia y consultas
 
-8. Reglas de negocio
+Entity Framework Core se utiliza para:
+
+Create
+Update
+Delete
+
+Dapper se utiliza para:
+
+Listados
+Reportes
+Consultas optimizadas
+
+Se evita N+1 mediante:
+
+Consultas directas SQL
+Proyecciones controladas
+Uso adecuado de Include cuando aplica
+
+10. Reglas de negocio
+
 No se permite eliminar un autor con libros asociados
 Eliminación lógica mediante la propiedad IsDeleted
 Exclusión de registros eliminados en consultas
 Validación de existencia antes de actualizar
 Control de disponibilidad en préstamos
-9. Paginación, filtros y ordenamiento
 
-El endpoint de listado permite:
+11. Paginación, filtros y ordenamiento
+
+El endpoint permite:
 
 Paginación mediante Page y PageSize
 Filtrado por Name y Country
@@ -117,7 +240,7 @@ Ejemplo:
 
 /api/Author/List?page=1&pageSize=5&name=Gabriel&sortBy=Name&sortDirection=asc
 
-10. Migraciones y base de datos
+12. Migraciones y base de datos
 
 Crear migración:
 
@@ -127,7 +250,7 @@ Aplicar migraciones:
 
 dotnet ef database update --project Infrastructure --startup-project Api
 
-11. Configuración
+13. Configuración
 
 En appsettings.json:
 
@@ -135,41 +258,87 @@ En appsettings.json:
 "DefaultConnection": "Server=.;Database=LibraryDb;Trusted_Connection=True;TrustServerCertificate=True;"
 }
 
-12. Ejecución
+14. Ejecución
 
-Ubicarse en la carpeta Api y ejecutar:
+Backend:
 
+cd Api
 dotnet run
 
-Acceder a Swagger:
+Swagger:
 
 http://localhost:5088/swagger/index.html
 
-13. Correcciones realizadas
-Se habilitó Swagger
-Se reemplazó el uso de entidades por DTOs en controladores
-Se corrigieron errores de conexión a base de datos
-Se solucionó la generación de migraciones
-Se corrigió el retorno de Ids
-Se corrigieron consultas SQL incorrectas
-Se implementó soft delete
-Se corrigieron errores de inyección de dependencias
-Se registró IDbConnection para uso con Dapper
-14. Estado del proyecto
+Frontend:
 
-Completado:
+cd frontend
+npm install
+npm run dev
 
-Authors
-Books
-Loans
-Reports
+Aplicación:
 
-Pendiente:
+http://localhost:5173
 
-Frontend básico con gestión de Authors, Books y Loans
-Pantalla de reportes
-Manejo de estados (loading, empty, error)
-15. Decisiones técnicas
+15. Manejo de archivos (portadas)
+
+Las imágenes se almacenan en:
+
+wwwroot/covers
+
+Se exponen mediante archivos estáticos:
+
+UseStaticFiles()
+
+La URL se guarda en base de datos como:
+
+/covers/nombre-imagen.jpg
+
+16. Debugging y corrección de bugs
+
+BUG 1: Swagger no aparecía
+Causa: middleware no configurado
+Solución: habilitación en Program.cs
+
+BUG 2: Error de CORS
+Causa: frontend y backend en diferentes puertos
+Solución: configuración de política CORS
+
+BUG 3: Conflicto en rutas
+Causa: {id} capturaba "List"
+Solución: uso de {id:int}
+
+BUG 4: Error tabla inexistente
+Causa: migraciones no aplicadas
+Solución: ejecutar database update
+
+BUG 5: Datos no renderizados en frontend
+Causa: uso incorrecto de res.data.items
+Solución: ajuste a res.data
+
+BUG 6: Error carga de imágenes (404)
+Causa: ruta incorrecta y static files no configurados
+Solución: uso de UseStaticFiles y rutas relativas
+
+17. Documentación Swagger
+
+Swagger disponible en:
+
+/swagger/index.html
+
+Incluye:
+
+Descripción de endpoints
+Parámetros
+Códigos de respuesta (200, 201, 400, 404, 409)
+Ejemplos básicos
+
+Endpoints documentados especialmente:
+
+Carga de portada (multipart/form-data)
+/api/Loans/{id}/return
+
+18. Decisiones técnicas
+
 Uso de arquitectura por capas para escalabilidad
 Separación de lectura (Dapper) y escritura (EF Core)
 Uso de DTOs para desacoplamiento

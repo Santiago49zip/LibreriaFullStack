@@ -29,4 +29,11 @@ public class BookRepository(AppDbContext dbContext) : IBookRepository
         dbContext.Books.Remove(book);
         await dbContext.SaveChangesAsync(ct);
     }
+
+    public async Task<List<BookEntity>> GetAllAsync(CancellationToken ct)
+    {
+        return await dbContext.Books
+            .Include(b => b.Author) 
+            .ToListAsync(ct);
+    }
 }
